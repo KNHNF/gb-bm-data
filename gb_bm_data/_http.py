@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import requests
 
@@ -26,7 +28,19 @@ def get_json(url: str, params: dict | None = None, headers: dict | None = None,
                 raise RetryExhaustedError(f"GET {url} failed with HTTP {status}, not retried") from e
             last_error = e
             if attempt < max_retries:
-                time.sleep(backoff_seconds * attempt)
+                delay = backoff_seconds * attempt
+                if status == 429:
+                    retry_after = e.response.headers.get("Retry-After")
+                    if retry_after:
+                        try:
+                            requested = int(retry_after)
+                        except ValueError:
+                            try:
+                                requested = (parsedate_to_datetime(retry_after) - datetime.now(timezone.utc)).total_seconds()
+                            except (ValueError, TypeError):
+                                requested = delay
+                        delay = max(delay, requested)
+                time.sleep(delay)
         except requests.RequestException as e:
             last_error = e
             if attempt < max_retries:

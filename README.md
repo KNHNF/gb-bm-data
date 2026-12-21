@@ -33,12 +33,12 @@ client.get_forecast("FOU2T14D")  # raises LiveOnlyEndpointError
 
 ## What is in it
 
-- `BMRSClient.get_system_prices`: DISEBSP system prices with an `approx_cost_gbp` column I compute from them.
+- `BMRSClient.get_system_prices`: DISEBSP system prices with a computed `approx_cost_gbp` proxy. This is a proxy and has a different definition from NESO's published daily balancing cost.
 - `BMRSClient.get_demand_outturn`: FUELINST via `/generation/outturn`, aggregated from 5-minute data to 30-minute settlement periods.
-- `BMRSClient.get_nonbm_stor`: non-BM Short Term Operating Reserve volumes. **It returned an empty frame for every window I tried**, recent and 2024. I have not confirmed whether STOR events are that rare or the query needs changing, so treat an empty frame as "no rows returned", not proof nothing happened.
-- `CarbonIntensityClient.get_generation_mix`: wind, solar, gas and nuclear percentages. BMRS has no generation-mix endpoint of its own.
-- `NESODataPortalClient`: a generic `query()` over the NESO CKAN Datastore API, plus `get_historic_day_ahead_demand_forecast()` for the 2018 to present archive. Checked live on 15 August 2026 against the resource `9847e7bb-986e-49be-8138-717b25933fbb` (57,918 rows). NESO caps the API at 2 requests a minute.
-- `max_retries` and `backoff_seconds` are constructor arguments on the clients.
+- `BMRSClient.get_nonbm_stor`: non-BM Short Term Operating Reserve volumes. **Rows are rare.** July 2016 to September 2019 returned 23 rows, and the recent and 2024 windows I tried returned none. Treat an empty frame as "no rows returned", not proof that nothing happened.
+- `CarbonIntensityClient.get_generation_mix`: wind, solar, gas, nuclear and imports percentages. A fuel omitted by the API returns NaN; an explicit zero stays zero. BMRS has no generation-mix endpoint of its own.
+- `NESODataPortalClient`: rejects unsuccessful responses, explicit truncation flags and, unless you pass a `limit`, tables larger than one 32,000-row page. I added that check after a separate capture script of mine kept 32,000 of 72,243 school-holiday rows and nothing failed. It provides a generic `query()` over the NESO CKAN Datastore API, plus `get_historic_day_ahead_demand_forecast()` for the 2018 to present archive. Checked live on 15 August 2026 against the resource `9847e7bb-986e-49be-8138-717b25933fbb` (57,918 rows). NESO caps the API at 2 requests a minute.
+- `max_retries` and `backoff_seconds` are constructor arguments on the clients. HTTP 429 retries respect a valid Retry-After header.
 - Exceptions: `LiveOnlyEndpointError`, `RetryExhaustedError`.
 
 ## Test

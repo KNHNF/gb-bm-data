@@ -101,10 +101,9 @@ class BMRSClient:
 
     def get_nonbm_stor(self, start: date, end: date) -> pd.DataFrame:
         """Non-BM Short Term Operating Reserve volumes from /balancing/nonbm/stor.
-        The endpoint and its parameters work, but every window I tried returned
-        an empty list, including recent dates and a day in 2024. I have not found
-        out whether STOR events are that rare or the query is wrong, so an empty
-        frame means no rows came back, nothing more."""
+        Rows are rare: July 2016 to September 2019 returned 23, and the recent and
+        2024 windows I tried returned none. An empty frame means no rows came
+        back, nothing more."""
         rows: list[dict] = []
         current = start
         while current <= end:

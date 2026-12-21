@@ -65,9 +65,9 @@ class CarbonIntensityClient:
         mix = {item["fuel"]: item["perc"] for item in row.get("generationmix", [])}
         return {
             "from": dt,
-            "wind_pct": mix.get("wind", 0.0),
-            "solar_pct": mix.get("solar", 0.0),
-            "gas_pct": mix.get("gas", 0.0),
-            "nuclear_pct": mix.get("nuclear", 0.0),
-            "imports_pct": mix.get("imports", 0.0),
+            "wind_pct": mix.get("wind", float("nan")),
+            "solar_pct": mix.get("solar", float("nan")),
+            "gas_pct": mix.get("gas", float("nan")),
+            "nuclear_pct": mix.get("nuclear", float("nan")),
+            "imports_pct": mix.get("imports", float("nan")),
         }

@@ -131,6 +131,42 @@ def test_get_generation_mix_parses_fuel_percentages():
     assert row["imports_pct"] == 5.0
 
 
+def test_get_generation_mix_preserves_missing_fuels():
+    import pandas as pd
+    row = {**FAKE_GENERATION_MIX_ROW, "generationmix": [{"fuel": "solar", "perc": 0.0}]}
+    client = CarbonIntensityClient(sleep_seconds=0)
+    with patch("gb_bm_data.carbon_intensity.get_json", return_value={"data": [row]}):
+        result = client.get_generation_mix(date(2026, 1, 1), date(2026, 1, 1)).iloc[0]
+    assert result["solar_pct"] == 0.0
+    assert pd.isna(result["wind_pct"])
+
+
+def test_neso_rejects_failure_and_truncation():
+    from gb_bm_data.exceptions import GBBMDataError
+    client = NESODataPortalClient(sleep_seconds=0)
+    for response in ({"success": False}, {"success": True, "result": {"records_truncated": True, "records": []}}):
+        with patch("gb_bm_data.neso.get_json", return_value=response):
+            try:
+                client.query("test")
+            except GBBMDataError:
+                continue
+            assert False, "expected GBBMDataError"
+
+
+def test_neso_default_page_rejects_partial_table():
+    from gb_bm_data.exceptions import GBBMDataError
+    client = NESODataPortalClient(sleep_seconds=0)
+    partial = {"success": True, "result": {"total": 72243, "records": [{"a": 1}]}}
+    with patch("gb_bm_data.neso.get_json", return_value=partial):
+        assert len(client.query("test", limit=1)) == 1
+        try:
+            client.query("test")
+        except GBBMDataError as error:
+            assert "1 of 72243" in str(error)
+        else:
+            assert False, "expected GBBMDataError"
+
+
 def test_get_generation_mix_empty_range_returns_empty_frame():
     client = CarbonIntensityClient(sleep_seconds=0)
     with patch("gb_bm_data.carbon_intensity.get_json", return_value={"data": []}):
@@ -278,6 +314,17 @@ def test_client_error_is_not_retried():
         except RetryExhaustedError as e:
             assert "HTTP 404" in str(e)
     assert fake_get.call_count == 1
+
+
+def test_http_429_honours_retry_after():
+    from gb_bm_data._http import get_json
+    rejected = Mock()
+    rejected.raise_for_status.side_effect = requests.HTTPError(response=Mock(status_code=429, headers={"Retry-After": "30"}))
+    accepted = Mock()
+    accepted.json.return_value = {"data": []}
+    with patch("gb_bm_data._http.requests.get", side_effect=[rejected, accepted]), patch("gb_bm_data._http.time.sleep") as sleep:
+        assert get_json("https://example.invalid") == {"data": []}
+    sleep.assert_called_once_with(30)
 
 
 if __name__ == "__main__":
