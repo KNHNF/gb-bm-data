@@ -35,7 +35,9 @@ class CarbonIntensityClient:
         current = start if utc_index else start - timedelta(days=1)
         while current <= end:
             chunk_end = min(current + timedelta(days=CHUNK_DAYS - 1), end)
-            url = f"{self.base_url}/{current.isoformat()}T00:00Z/{chunk_end.isoformat()}T23:30Z"
+            # The API returns periods ending by "to", so 23:30Z as "to" loses the day's last half hour.
+            until = chunk_end + timedelta(days=1)
+            url = f"{self.base_url}/{current.isoformat()}T00:00Z/{until.isoformat()}T00:00Z"
             data = get_json(url, headers={"Accept": "application/json"}, max_retries=self.max_retries,
                              backoff_seconds=self.backoff_seconds).get("data", [])
             rows.extend(r for r in (self._parse_row(row) for row in data) if r is not None)

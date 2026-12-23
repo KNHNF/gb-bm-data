@@ -41,6 +41,16 @@ client.get_forecast("FOU2T14D")  # raises LiveOnlyEndpointError
 - `max_retries` and `backoff_seconds` are constructor arguments on the clients. HTTP 429 retries respect a valid Retry-After header.
 - Exceptions: `LiveOnlyEndpointError`, `RetryExhaustedError`.
 
+## Example and validation
+
+```bash
+python example.py 2026-12-20
+```
+
+It fetches one day of system prices, demand and generation mix, checks columns, types, ranges and period counts, and exits 1 if anything fails. `gb_bm_data.schema.validate(df, name)` does the column checks in your own code. See the [data dictionary](docs/DATA_DICTIONARY.md) and [source licences](docs/LICENCES.md).
+
+On 23 December 2026 NESO's historic day-ahead demand forecast table returned no rows, so check for an empty frame.
+
 ## Test
 
 ```bash

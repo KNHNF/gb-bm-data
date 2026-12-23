@@ -344,3 +344,9 @@ if __name__ == "__main__":
     test_get_historic_day_ahead_demand_forecast_empty_range_returns_empty_frame()
     test_retry_params_pass_through_to_http_layer()
     print("all tests passed")
+
+
+def test_generation_mix_requests_up_to_the_following_midnight():
+    with patch("gb_bm_data.carbon_intensity.get_json", return_value={"data": []}) as mocked:
+        CarbonIntensityClient(sleep_seconds=0).get_generation_mix(date(2026, 11, 10), date(2026, 11, 10))
+    assert mocked.call_args.args[0].endswith("/2026-11-09T00:00Z/2026-11-11T00:00Z")
